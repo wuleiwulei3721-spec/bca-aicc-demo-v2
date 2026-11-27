@@ -1,6 +1,6 @@
 # BANK 1 AICC Demo V2 - 开发日志
 
-最后更新：2026-11-09 +08:00
+最后更新：2026-11-27 +08:00
 项目路径：`D:\03projects\bca-aicc-demo-v2`
 
 ## 记录规则
@@ -28,6 +28,13 @@ DEV_LOG.md 是当前活跃开发日志和历史归档入口，不再作为完整
 
 Historical entries are preserved in archive files without content rewrites. Use `rg` across `DEV_LOG.md` and `docs/archive/dev-log/` when investigating older context.
 ## 日志
+
+### 2026-11-27 16:53 +08:00 — Transfer Agent 列表精简与生产发布
+
+- 语音和 Live Chat 共用的 `TransferModal.tsx` 移除了 Transfer Agent 列表的 Status 和 Extension，释放的宽度分配给 Name 列。
+- 本地 lint 和构建通过。构建显式设置 `VITE_APP_VISIBILITY_PROFILE=customer`，Common Phrase、Common Number、Common Link 均使用各自的 `demo` 模式。浏览器验证了 PSTN 坐席搜索、咨询和模拟转接，并核对了外呼表头。GitHub `lint-and-build` 通过。构建仍报告既有的大包体积警告。
+- 使用系统 HTTPS 代理执行 `git push origin HEAD:refs/heads/main`。Vercel Git 集成使用项目的生产构建设置部署了提交 `a192fa88d30872f8cf887ee01649e41b5c81339b`，GitHub Production 部署 `8105664785` 成功。线上首页和 `/assets/index-tzhinNKc.js` 均返回 HTTP 200，线上产物确认启用客户可见范围并包含更新后的 Transfer Agent 表头。[生产地址](https://netinfo-aicc-demo-v2.vercel.app/) · [固定部署地址](https://netinfo-aicc-demo-v2-o3kige4el-wl-demo-s-projects.vercel.app)
+- 如需回滚，在 Vercel 恢复此前成功的 Production 部署 `7649871313`，或撤销功能提交 `a192fa8`，完成验证后正常推送 `main`。
 
 ### 2026-11-09 16:07 +08:00 — Internal Chat 会话顶部精简与生产发布
 
