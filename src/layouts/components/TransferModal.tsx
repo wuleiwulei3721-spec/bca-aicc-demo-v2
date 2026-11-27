@@ -14,7 +14,6 @@ import { useAuthStore, useCommonNumberStore } from '../../store'
 import type {
   CommonNumberEntry,
   TransferAgent,
-  TransferAgentStatus,
   TransferSkill,
 } from '../../types'
 
@@ -41,21 +40,6 @@ type TransferAgentScope = 'all' | 'leaders-only'
 
 const conversationPrimaryAgentActions = ['Transfer']
 const allFilterValue = 'all'
-const transferStatusClassNames: Record<TransferAgentStatus, string> = {
-  Ready: 'ready',
-  Talking: 'talking',
-  'Not Ready': 'not-ready',
-}
-
-function renderAgentStatus(status: TransferAgentStatus) {
-  return (
-    <Tag
-      className={`aicc-transfer-status-tag aicc-transfer-status-tag--${transferStatusClassNames[status]}`}
-    >
-      {status}
-    </Tag>
-  )
-}
 
 function ConversationAgentActions({ onComplete }: { onComplete: () => void }) {
   return (
@@ -149,24 +133,12 @@ function TransferAgentTab({
       dataIndex: 'name',
       title: 'Name',
       ellipsis: true,
-      width: isConversation ? 150 : 118,
     },
     {
       dataIndex: 'skillName',
       title: 'Skill Name',
       ellipsis: true,
       width: isConversation ? 150 : 112,
-    },
-    {
-      dataIndex: 'status',
-      title: 'Status',
-      width: isConversation ? 90 : 82,
-      render: renderAgentStatus,
-    },
-    {
-      dataIndex: 'extension',
-      title: 'Extension',
-      width: isConversation ? 74 : 64,
     },
     {
       key: 'actions',
