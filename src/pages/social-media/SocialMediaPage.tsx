@@ -193,6 +193,18 @@ function getWorkStatusFromThreadStatus(
 
   return undefined
 }
+
+const socialWorkStatusOptions: { key: SocialWorkStatus; label: string }[] = [
+  { key: 'on-progress', label: 'In Progress' },
+  { key: 'monitoring', label: 'Monitoring' },
+  { key: 'closed', label: 'Closed' },
+]
+const allWorkStatusKeys = socialWorkStatusOptions.map((option) => option.key)
+
+function getQueueScope(status: SocialWorkStatus): SocialMediaQueueScope {
+  return status === 'on-progress' ? 'current' : 'history'
+}
+
 const SOCIAL_MEDIA_POST_URLS: Record<SocialMediaChannel, string> = {
   appstore: 'https://www.apple.com/app-store/',
   facebook: 'https://www.facebook.com/',
@@ -1320,6 +1332,8 @@ export function SocialMediaPage() {
     useState<SocialMediaChannel[]>(allChannelKeys)
   const [selectedTypes, setSelectedTypes] =
     useState<SocialMediaType[]>(allTypeKeys)
+  const [selectedStatuses, setSelectedStatuses] =
+    useState<SocialWorkStatus[]>(allWorkStatusKeys)
   const [activeItemId, setActiveItemId] = useState(defaultSocialMediaItemId)
   const [view, setView] = useState<SocialMediaView>('conversation')
   const [activeWorkbenchTab, setActiveWorkbenchTab] =
@@ -1417,10 +1431,8 @@ export function SocialMediaPage() {
       const matchesChannel = selectedChannels.includes(item.channel)
       const matchesType = selectedTypes.includes(item.type)
       const itemWorkStatus = getItemWorkStatus(item)
-      const matchesScope =
-        activeQueueScope === 'history'
-          ? itemWorkStatus === 'monitoring'
-          : itemWorkStatus === 'on-progress'
+      const matchesStatus = selectedStatuses.includes(itemWorkStatus)
+      const matchesScope = getQueueScope(itemWorkStatus) === activeQueueScope
       const matchesSearch =
         !query ||
         [item.customer, item.handle, item.preview, item.queue, item.title]
@@ -1431,6 +1443,7 @@ export function SocialMediaPage() {
       return (
         matchesChannel &&
         matchesType &&
+        matchesStatus &&
         matchesScope &&
         matchesSearch
       )
@@ -1440,6 +1453,7 @@ export function SocialMediaPage() {
     getItemWorkStatus,
     searchValue,
     selectedChannels,
+    selectedStatuses,
     selectedTypes,
   ])
   const collapsedQueueItems = useMemo(
@@ -1645,11 +1659,32 @@ export function SocialMediaPage() {
     selectedChannels.length === allChannelKeys.length
   const areAllTypesSelected = selectedTypes.length === allTypeKeys.length
   const currentQueueCount = socialMediaItems.filter(
-    (item) => getItemWorkStatus(item) === 'on-progress',
+    (item) => getQueueScope(getItemWorkStatus(item)) === 'current',
   ).length
-  const historyQueueCount = socialMediaItems.filter(
-    (item) => getItemWorkStatus(item) === 'monitoring',
-  ).length
+  const historyQueueCount = socialMediaItems.length - currentQueueCount
+
+  const changeQueueScope = (scope: SocialMediaQueueScope) => {
+    if (scope !== activeQueueScope) {
+      setSelectedStatuses(allWorkStatusKeys)
+    }
+    setActiveQueueScope(scope)
+    setActiveThreadReplyId(null)
+  }
+
+  const toggleStatusFilter = (status: SocialWorkStatus) => {
+    const nextStatuses =
+      selectedStatuses.length === allWorkStatusKeys.length
+        ? [status]
+        : toggleValue(selectedStatuses, status)
+
+    setSelectedStatuses(nextStatuses)
+
+    const scope = getQueueScope(status)
+    if (nextStatuses.includes(status) && scope !== activeQueueScope) {
+      setActiveQueueScope(scope)
+      setActiveThreadReplyId(null)
+    }
+  }
 
   return (
     <section
@@ -1735,6 +1770,7 @@ export function SocialMediaPage() {
               setSearchValue('')
               setSelectedChannels(allChannelKeys)
               setSelectedTypes(allTypeKeys)
+              setSelectedStatuses(allWorkStatusKeys)
               setView('conversation')
               setActiveThreadTab('comments')
               setActiveThreadReplyId(null)
@@ -1762,10 +1798,7 @@ export function SocialMediaPage() {
                 : 'social-media-page__queue-scope-tab'
             }
             type="button"
-            onClick={() => {
-              setActiveQueueScope('current')
-              setActiveThreadReplyId(null)
-            }}
+            onClick={() => changeQueueScope('current')}
           >
             Current <span>{currentQueueCount}</span>
           </button>
@@ -1777,10 +1810,7 @@ export function SocialMediaPage() {
                 : 'social-media-page__queue-scope-tab'
             }
             type="button"
-            onClick={() => {
-              setActiveQueueScope('history')
-              setActiveThreadReplyId(null)
-            }}
+            onClick={() => changeQueueScope('history')}
           >
             History <span>{historyQueueCount}</span>
           </button>
@@ -1892,6 +1922,28 @@ export function SocialMediaPage() {
               })}
             </div>
 
+            <div
+              aria-label="Status"
+              className="social-media-page__filter-row social-media-page__filter-row--status"
+              role="group"
+            >
+              <span className="social-media-page__filter-title">Status</span>
+              {socialWorkStatusOptions.map((option) => {
+                const isActive = selectedStatuses.includes(option.key)
+
+                return (
+                  <button
+                    key={option.key}
+                    aria-pressed={isActive}
+                    className={`social-media-page__filter-status-chip social-media-page__filter-status-chip--${option.key}${isActive ? ' social-media-page__filter-status-chip--active' : ''}`}
+                    type="button"
+                    onClick={() => toggleStatusFilter(option.key)}
+                  >
+                    {option.label}
+                  </button>
+                )
+              })}
+            </div>
           </div>
         ) : null}
 
@@ -1904,7 +1956,8 @@ export function SocialMediaPage() {
               const isChatReplySent =
                 item.type === 'chats' && Boolean(chatReplies[item.id])
               const isThreadResolved = hasThreadResolutionForItem(item)
-              const isReplySent =
+              const isResolved =
+                getItemWorkStatus(item) === 'closed' ||
                 (item.type === 'reviews' && Boolean(reviewReplies[item.id])) ||
                 isChatReplySent ||
                 isThreadResolved
@@ -1916,7 +1969,7 @@ export function SocialMediaPage() {
                   className={`social-media-page__queue-card${
                     isActive ? ' social-media-page__queue-card--selected' : ''
                   }${
-                    isReplySent
+                    isResolved
                       ? ' social-media-page__queue-card--chat-replied'
                       : ''
                   } social-media-page__queue-card--${replyProgress.tone}`}
@@ -1935,7 +1988,7 @@ export function SocialMediaPage() {
                       <strong>{item.customer}</strong>
                       <span className="social-media-page__queue-badges">
                         <SocialQueueTypeIcon type={item.type} />
-                        {isReplySent ? null : (
+                        {isResolved ? null : (
                           <span
                             className={`social-media-page__queue-time social-media-page__queue-time--${replyProgress.tone}`}
                           >
@@ -1948,12 +2001,12 @@ export function SocialMediaPage() {
                       {item.preview} ...
                     </span>
                   </span>
-                  {item.unread > 0 && !isReplySent ? (
+                  {item.unread > 0 && !isResolved ? (
                     <em className="social-media-page__queue-unread">
                       {item.unread}
                     </em>
                   ) : null}
-                  {isReplySent ? null : (
+                  {isResolved ? null : (
                     <span
                       aria-label={`Reply progress ${replyProgress.label} of 5 minutes`}
                       aria-valuemax={REPLY_TIMEOUT_SECONDS}
@@ -1977,7 +2030,7 @@ export function SocialMediaPage() {
           ) : (
             <div className="social-media-page__empty">
               <strong>No social media items</strong>
-              <span>Adjust channel or type filters.</span>
+              <span>Adjust your search or filters.</span>
             </div>
           )}
         </div>
@@ -2743,7 +2796,7 @@ export function SocialMediaPage() {
         ) : (
           <section className="social-media-page__conversation social-media-page__conversation--empty">
             <strong>No item selected</strong>
-            <span>Choose at least one channel and one type.</span>
+            <span>Adjust your filters to find a social media item.</span>
           </section>
         )}
       </main>

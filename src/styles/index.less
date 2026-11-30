@@ -20539,8 +20539,13 @@ button.inbound-list-row .inbound-list-row__title {
   display: none;
 }
 
+.social-media-page__filter-row--status {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
 .social-media-page__filter-title {
-  flex: 0 0 100%;
+  flex: 0 0 auto;
   color: #6b778a;
   font-size: 11px;
   font-weight: 700;
@@ -20594,6 +20599,48 @@ button.inbound-list-row .inbound-list-row__title {
 .social-media-page__filter-chip--type {
   min-width: 39px;
   height: 25px;
+}
+
+.social-media-page__filter-status-chip {
+  display: inline-flex;
+  height: 25px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 0 7px;
+  border: 1px solid #d9e3f0;
+  border-radius: var(--social-control-radius);
+  background: #fff;
+  color: #66758a;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.social-media-page__filter-status-chip:hover,
+.social-media-page__filter-status-chip:focus-visible {
+  outline: 2px solid rgba(20, 115, 230, 0.22);
+  outline-offset: 1px;
+}
+
+.social-media-page__filter-status-chip--active {
+  border-color: #b9d6ff;
+  background: #edf6ff;
+  color: #1769e0;
+}
+
+.social-media-page__filter-status-chip--monitoring.social-media-page__filter-status-chip--active {
+  border-color: #f3c98c;
+  background: #fff7e9;
+  color: #c7791b;
+}
+
+.social-media-page__filter-status-chip--closed.social-media-page__filter-status-chip--active {
+  border-color: #b8e1ce;
+  background: #effaf4;
+  color: #188153;
 }
 
 .social-media-page__filter-icon {
